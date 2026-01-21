@@ -427,17 +427,9 @@ func (rm *resourceManager) sdkCreate(
 		ko.Spec.Labels = nil
 	}
 	if resp.Nodegroup.LaunchTemplate != nil {
-		f8 := &svcapitypes.LaunchTemplateSpecification{}
-		if resp.Nodegroup.LaunchTemplate.Id != nil {
-			f8.ID = resp.Nodegroup.LaunchTemplate.Id
-		}
-		if resp.Nodegroup.LaunchTemplate.Name != nil {
-			f8.Name = resp.Nodegroup.LaunchTemplate.Name
-		}
 		if resp.Nodegroup.LaunchTemplate.Version != nil {
-			f8.Version = resp.Nodegroup.LaunchTemplate.Version
+			ko.Spec.LaunchTemplate.Version = resp.Nodegroup.LaunchTemplate.Version
 		}
-		ko.Spec.LaunchTemplate = f8
 	} else {
 		ko.Spec.LaunchTemplate = nil
 	}
