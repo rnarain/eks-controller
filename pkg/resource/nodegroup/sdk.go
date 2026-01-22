@@ -427,6 +427,11 @@ func (rm *resourceManager) sdkCreate(
 		ko.Spec.Labels = nil
 	}
 	if resp.Nodegroup.LaunchTemplate != nil {
+		if ko.Spec.LaunchTemplate == nil {
+			ko.Spec.LaunchTemplate = &svcapitypes.LaunchTemplateSpecification{}
+		}
+		// Only late-initialize Version from the API call response
+		// Keep user-provided id/name as originally declared
 		if resp.Nodegroup.LaunchTemplate.Version != nil {
 			ko.Spec.LaunchTemplate.Version = resp.Nodegroup.LaunchTemplate.Version
 		}

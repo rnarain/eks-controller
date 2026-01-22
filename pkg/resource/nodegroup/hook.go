@@ -303,6 +303,13 @@ func (rm *resourceManager) customUpdate(
 		return returnNodegroupUpdating(updatedRes)
 	}
 
+	if delta.DifferentAt("Spec.LaunchTemplate") {
+		// LaunchTemplate identity (id or name) is immutable for managed nodegroups.
+		if err := rm.checkLaunchTemplateImmutable(desired, latest); err != nil {
+			return nil, ackerr.NewTerminalError(err)
+		}
+	}
+
 	// At the stage we know that at least one of Version, ReleaseVersion or
 	// LaunchTemplate has changed. The API does not allow using LaunchTemplate
 	// with either Version or ReleaseVersion. So we need to check if the user
@@ -375,6 +382,40 @@ func isAMITypeBottlerocket(amiType *string) bool {
 	}
 
 	return false
+}
+
+// checkLaunchTemplateImmutable checks if the user is trying to change
+// the launch template identity (id or name) of an existing managed nodegroup.
+// Or attaching a launch template to an existing nodegroup without a launch template.
+// Both operations are not allowed and require the user to delete and recreate
+// the nodegroup.
+func (rm *resourceManager) checkLaunchTemplateImmutable(
+	desired *resource,
+	latest *resource,
+) error {
+	if latest.ko.Spec.LaunchTemplate == nil {
+		if desired.ko.Spec.LaunchTemplate != nil {
+			// User is trying to attach a launch template to an existing nodegroup
+			return fmt.Errorf("Cannot attach a launch template to an existing nodegroup; delete and recreate the nodegroup to use a launch template")
+		} else {
+			// Nothing to compare; safe to proceed
+			return nil
+		}
+	}
+
+	idChanged := desired.ko.Spec.LaunchTemplate.ID != nil &&
+		latest.ko.Spec.LaunchTemplate.ID != nil &&
+		*desired.ko.Spec.LaunchTemplate.ID != *latest.ko.Spec.LaunchTemplate.ID
+
+	nameChanged := desired.ko.Spec.LaunchTemplate.Name != nil &&
+		latest.ko.Spec.LaunchTemplate.Name != nil &&
+		*desired.ko.Spec.LaunchTemplate.Name != *latest.ko.Spec.LaunchTemplate.Name
+
+	if idChanged || nameChanged {
+		return fmt.Errorf("LaunchTemplate ID/Name is immutable for managed nodegroups; delete and recreate the nodegroup to use a different template")
+	}
+
+	return nil
 }
 
 // newUpdateLabelsPayload determines which of the labels should be added or
